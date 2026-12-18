@@ -21,6 +21,8 @@
   }
 }
 *{box-sizing:border-box}
+code{overflow-wrap:anywhere}
+.card{min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 a{color:var(--link)}
@@ -44,6 +46,16 @@ table.cmp{width:100%;border-collapse:collapse;font-size:15px}
 table.cmp th,table.cmp td{text-align:left;vertical-align:top;padding:9px 10px;border-top:1px solid var(--line)}
 table.cmp thead th{border-top:0;font-size:16px}
 table.cmp tbody th{color:var(--muted);font-weight:500;width:22%}
+@media (max-width:640px){
+  table.cmp thead{display:none}
+  table.cmp tr{display:block;padding:10px 0;border-top:1px solid var(--line)}
+  table.cmp tr:first-child{border-top:0}
+  table.cmp tbody th,table.cmp td{display:block;width:auto;border:0;padding:3px 0}
+  table.cmp tbody th{font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+  table.cmp td::before{display:block;font-weight:600;font-size:13px}
+  table.cmp td:nth-child(2)::before{content:"Microsoft";color:var(--ms)}
+  table.cmp td:nth-child(3)::before{content:"Anthropic";color:var(--an)}
+}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .sw.ms{background:var(--ms)}.sw.an{background:var(--an)}
 input[type=search],select,button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
@@ -51,13 +63,14 @@ button{cursor:pointer}
 button:hover,select:hover{border-color:var(--ms)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:flex-start}
+.controls select{flex:1 1 220px;min-width:0;max-width:100%}
 .finder{position:relative;flex:1 1 280px;max-width:480px}
 .finder input{width:100%}
 .suggest{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.14)}
 .suggest button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:9px 12px}
 .suggest button:hover,.suggest button.on{background:var(--track)}
 #plot{width:100%;height:auto;display:block;touch-action:pan-y}
-#plot text{fill:var(--muted);font-size:13px}
+#plot text{fill:var(--muted);font-size:12px}
 #plot .grid{stroke:var(--line);stroke-width:1}
 #plot .q{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;opacity:.7}
 #picked{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
@@ -217,35 +230,41 @@ $('t-zero').textContent = zeros.length;
 $('t-zmed').textContent = f2(median(zeros.map(o => o.ms))); $('t-nzmed').textContent = f2(median(nonz.map(o => o.ms)));
 
 /* chart */
-const W = 1000, H = 600, L = 64, R = 20, T = 18, B = 54;
+let W = 1000, H = 600, L = 64, R = 20, T = 18, B = 54, narrow = false;
 const xMax = Math.ceil(Math.max(...occ.map(o => o.ms)) * 10) / 10, yMax = Math.ceil(Math.max(...occ.map(o => o.an)) * 10) / 10;
 const X = v => L + v / xMax * (W - L - R), Y = v => H - B - v / yMax * (H - T - B);
 const svg = $('plot'); let picked = null, famSel = '';
 function draw(){
+  /* drawn at the chart's real pixel size, so text stays readable on a phone */
+  W = Math.max(260, Math.round(svg.clientWidth || 1000)); narrow = W < 560;
+  H = Math.round(narrow ? W * 1.0 : W * 0.6); L = narrow ? 44 : 64; R = narrow ? 10 : 20; B = narrow ? 50 : 54;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   let g = '';
   for (let v = 0; v <= xMax + 1e-9; v += 0.1) g += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text x="${X(v)}" y="${H - B + 20}" text-anchor="middle">${v.toFixed(1)}</text>`;
   for (let v = 0; v <= yMax + 1e-9; v += 0.1) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`;
   g += `<line class="q" x1="${X(msQ)}" x2="${X(msQ)}" y1="${T}" y2="${H - B}"/><line class="q" x1="${L}" x2="${W - R}" y1="${Y(anQ)}" y2="${Y(anQ)}"/>`;
-  g += `<text x="${W - R - 6}" y="${T + 14}" text-anchor="end">top quarter on both</text>`;
-  g += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Microsoft AI applicability score →</text>`;
-  g += `<text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Anthropic observed exposure →</text>`;
+  if (!narrow) g += `<text x="${W - R - 6}" y="${T + 14}" text-anchor="end">top quarter on both</text>`;
+  g += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">${narrow ? 'Microsoft score' : 'Microsoft AI applicability score'} →</text>`;
+  g += `<text transform="translate(${narrow ? 12 : 16} ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${narrow ? 'Anthropic exposure' : 'Anthropic observed exposure'} →</text>`;
   const dim = [], lit = [];
   for (const o of occ) (famSel && o.g !== famSel ? dim : lit).push(o);
-  for (const o of dim) g += `<circle cx="${X(o.ms).toFixed(1)}" cy="${Y(o.an).toFixed(1)}" r="4" fill="var(--dot-dim)" opacity=".5"/>`;
-  for (const o of lit) g += `<circle cx="${X(o.ms).toFixed(1)}" cy="${Y(o.an).toFixed(1)}" r="${famSel ? 5.5 : 4.5}" fill="var(--dot)" stroke="var(--surface)" stroke-width="1" opacity=".85"/>`;
-  if (picked) g += `<circle cx="${X(picked.ms).toFixed(1)}" cy="${Y(picked.an).toFixed(1)}" r="9" fill="var(--hl)" stroke="var(--surface)" stroke-width="2"/>`;
+  for (const o of dim) g += `<circle cx="${X(o.ms).toFixed(1)}" cy="${Y(o.an).toFixed(1)}" r="${narrow ? 3 : 4}" fill="var(--dot-dim)" opacity=".5"/>`;
+  for (const o of lit) g += `<circle cx="${X(o.ms).toFixed(1)}" cy="${Y(o.an).toFixed(1)}" r="${(famSel ? 5.5 : 4.5) - (narrow ? 1 : 0)}" fill="var(--dot)" stroke="var(--surface)" stroke-width="1" opacity=".85"/>`;
+  if (picked) g += `<circle cx="${X(picked.ms).toFixed(1)}" cy="${Y(picked.an).toFixed(1)}" r="${narrow ? 7 : 9}" fill="var(--hl)" stroke="var(--surface)" stroke-width="2"/>`;
   svg.innerHTML = g;
 }
 const tip = $('tip');
 function tipFor(o){ return `<b>${esc(o.title)}</b><table><tr><td>Microsoft score</td><td>${f2(o.ms)}</td></tr><tr><td>Anthropic exposure</td><td>${f2(o.an)}</td></tr></table>${esc(GROUPS[o.g])}`; }
 function nearest(e){ const r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * W, my = (e.clientY - r.top) / r.height * H;
-  let best = null, bd = 18 * 18; for (const o of occ){ if (famSel && o.g !== famSel) continue; const dx = X(o.ms) - mx, dy = Y(o.an) - my, d = dx * dx + dy * dy; if (d < bd){ bd = d; best = o; } } return best; }
+  let best = null, bd = 22 * 22; for (const o of occ){ if (famSel && o.g !== famSel) continue; const dx = X(o.ms) - mx, dy = Y(o.an) - my, d = dx * dx + dy * dy; if (d < bd){ bd = d; best = o; } } return best; }
 svg.addEventListener('mousemove', e => { const o = nearest(e); if (!o){ tip.style.opacity = 0; svg.style.cursor = ''; return; }
   svg.style.cursor = 'pointer'; tip.innerHTML = tipFor(o); tip.style.opacity = 1;
   const w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX + 14)) + 'px';
   tip.style.top = (e.clientY + h + 24 > innerHeight ? e.clientY - h - 12 : e.clientY + 16) + 'px'; });
 svg.addEventListener('mouseleave', () => tip.style.opacity = 0);
+addEventListener('scroll', () => tip.style.opacity = 0, {passive: true});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(draw, 120); });
 svg.addEventListener('click', e => { const o = nearest(e); if (o) pick(o); });
 
 const ord = p => { const n = Math.round(p * 100); return n >= 99 ? 'above nearly all' : n <= 0 ? 'at the bottom of' : `above ${n}% of`; };

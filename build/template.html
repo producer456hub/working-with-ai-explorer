@@ -10,17 +10,19 @@
   color-scheme:light;
   --bg:#f6f5f2; --surface:#ffffff; --line:#e3e1dc; --text:#191919; --muted:#666666;
   --bar:#257de0; --bar-soft:#cce3fd; --bar-strong:#0f4a96; --track:#efefef; --focus:#0f4a96;
-  --note-bg:#fff7e6; --note-line:#f2a600;
+  --note-bg:#fff7e6; --note-line:#f2a600; --seg-bg:#1757ac; --seg-fg:#ffffff;
 }
 @media (prefers-color-scheme:dark){
   :root{
     color-scheme:dark;
     --bg:#121212; --surface:#191919; --line:#333333; --text:#efefef; --muted:#9c9c9c;
     --bar:#338ced; --bar-soft:#1757ac; --bar-strong:#9dc8f7; --track:#2a2a2a; --focus:#9dc8f7;
-    --note-bg:#2a2412; --note-line:#d28e05;
+    --note-bg:#2a2412; --note-line:#d28e05; --seg-bg:#9dc8f7; --seg-fg:#121212;
   }
 }
 *{box-sizing:border-box}
+code{overflow-wrap:anywhere}
+.card{min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 a{color:var(--bar-strong)}
@@ -73,7 +75,7 @@ button:hover,select:hover{border-color:var(--bar)}
 .controls input[type=search]{flex:1 1 220px;width:auto}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:var(--surface)}
-.seg button[aria-pressed=true]{background:var(--bar);color:#fff}
+.seg button[aria-pressed=true]{background:var(--seg-bg);color:var(--seg-fg)}
 .rows{display:grid;gap:2px}
 .row{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) 52px;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;border:0;background:none;text-align:left;width:100%}
 .row:hover,.row:focus-visible{background:var(--track)}
@@ -270,7 +272,9 @@ const pct = (v, d = 0) => v == null ? '–' : (v * 100).toFixed(d) + '%';
 
 const occ = DATA.occ.map(r => ({soc:r[0], title:r[1], score:r[2], covU:r[3], covA:r[4], compU:r[5], compA:r[6], scopeU:r[7], scopeA:r[8], sU:r[9], sA:r[10], g:r[0].slice(0,2)}));
 occ.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
-occ.forEach((o, i) => o.rank = i + 1);
+/* tie-aware: jobs with the same score share a rank */
+occ.forEach((o, i) => { o.rank = i && occ[i - 1].score === o.score ? occ[i - 1].rank : i + 1; });
+occ.forEach(o => { o.lower = occ.filter(p => p.score < o.score).length; o.ties = occ.filter(p => p.score === o.score).length - 1; });
 const N = occ.length, MAX = occ[0].score;
 const act = DATA.act.map(r => ({title:r[0], u:{share:r[1], comp:r[3], scope:r[5], fb:r[7]}, a:{share:r[2], comp:r[4], scope:r[6], fb:r[8]}}));
 $('t-occ').textContent = N; $('t-act').textContent = act.length; $('maxscore').textContent = f2(MAX);
@@ -282,6 +286,8 @@ function showTip(html, x, y){ tip.innerHTML = html; tip.style.opacity = 1;
   tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + 'px';
   tip.style.top = (y + h + 24 > innerHeight ? y - h - 12 : y + 16) + 'px'; }
 function hideTip(){ tip.style.opacity = 0; }
+addEventListener('scroll', hideTip, {passive: true});
+addEventListener('touchstart', e => { if (!e.target.closest('[data-tip]')) hideTip(); }, {passive: true});
 function bindTips(root){
   root.querySelectorAll('[data-tip]').forEach(el => {
     el.addEventListener('mousemove', e => showTip(el.dataset.tip, e.clientX, e.clientY));
@@ -314,12 +320,13 @@ function strip(o){
 }
 function select(o, scroll){
   current = o;
-  const higher = Math.round((N - o.rank) / (N - 1) * 100);
+  const tied = o.ties ? ` (tied with ${o.ties} other${o.ties === 1 ? '' : 's'})` : '';
+  const where = o.lower === 0 ? `The lowest score in the study${tied}.` : o.rank === 1 ? `The highest score of all ${N} occupations.` : `Ranked <b>${o.rank}</b> of ${N}${tied}. Scores higher than ${Math.min(99, Math.round(o.lower / N * 100))}% of occupations.`;
   $('detail').innerHTML = `<div>
       <h3>${esc(o.title)}</h3>
       <p class="meta">${esc(GROUPS[o.g])} · code ${o.soc}</p>
       <div class="big">${f2(o.score)}</div>
-      <p class="rankline">Ranked <b>${o.rank}</b> of ${N}. Scores higher than ${higher}% of occupations.</p>
+      <p class="rankline">${where}</p>
       ${strip(o)}
     </div>
     <div><div class="sides">
