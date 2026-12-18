@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two studies, one question: where is AI actually doing work?</title>
+<meta name="description" content="An independent comparison of two occupation measures built from real AI use: Microsoft Research's AI applicability score and Anthropic's observed exposure.">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f5f2; --surface:#ffffff; --line:#e3e1dc; --text:#191919; --muted:#666666;
+  --ms:#257de0; --an:#f47230; --dot:#84b9f3; --dot-dim:#d9d9d9; --hl:#191919; --track:#efefef; --focus:#0f4a96; --link:#0f4a96;
+  --note-bg:#fff7e6; --note-line:#f2a600;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#121212; --surface:#191919; --line:#333333; --text:#efefef; --muted:#9c9c9c;
+    --ms:#338ced; --an:#e76624; --dot:#1b64be; --dot-dim:#3a3a3a; --hl:#ffffff; --track:#2a2a2a; --focus:#9dc8f7; --link:#9dc8f7;
+    --note-bg:#2a2412; --note-line:#d28e05;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{padding:40px 0 20px}
+.back{font-size:14px}
+.kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+h1{font-size:clamp(28px,4.6vw,42px);line-height:1.12;margin:0 0 14px;letter-spacing:-.02em;max-width:22ch}
+.lede{font-size:19px;color:var(--muted);max-width:64ch;margin:0}
+section{padding:30px 0}
+h2{font-size:25px;letter-spacing:-.01em;margin:0 0 6px}
+h3{margin:0 0 6px;font-size:17px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:8px;padding:12px 16px;margin:18px 0 0;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:22px 0 0}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tile b{display:block;font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.tile span{font-size:14px;color:var(--muted)}
+table.cmp{width:100%;border-collapse:collapse;font-size:15px}
+table.cmp th,table.cmp td{text-align:left;vertical-align:top;padding:9px 10px;border-top:1px solid var(--line)}
+table.cmp thead th{border-top:0;font-size:16px}
+table.cmp tbody th{color:var(--muted);font-weight:500;width:22%}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.sw.ms{background:var(--ms)}.sw.an{background:var(--an)}
+input[type=search],select,button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer}
+button:hover,select:hover{border-color:var(--ms)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:flex-start}
+.finder{position:relative;flex:1 1 280px;max-width:480px}
+.finder input{width:100%}
+.suggest{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.suggest button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:9px 12px}
+.suggest button:hover,.suggest button.on{background:var(--track)}
+#plot{width:100%;height:auto;display:block;touch-action:pan-y}
+#plot text{fill:var(--muted);font-size:13px}
+#plot .grid{stroke:var(--line);stroke-width:1}
+#plot .q{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;opacity:.7}
+#picked{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+#picked h3{grid-column:1/-1;margin:0}
+.pm .lab{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.pm small{color:var(--muted);display:block;margin-top:4px}
+.track{height:10px;background:var(--track);border-radius:0 4px 4px 0;overflow:hidden}
+.fill{height:100%;border-radius:0 4px 4px 0}
+.fill.ms{background:var(--ms)}.fill.an{background:var(--an)}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.lists p{font-size:14px;color:var(--muted);margin:0 0 10px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:5px 6px;border-radius:8px;font-size:14px}
+.li:hover,.li:focus-visible{background:var(--track)}
+.li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .v{text-align:right;font-variant-numeric:tabular-nums}
+.lihead{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px;gap:8px;padding:0 6px 4px;font-size:12px;color:var(--muted);text-align:right}
+.lihead span:first-child{text-align:left}
+.fam{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 40px minmax(0,1fr) 40px;gap:10px;align-items:center;padding:5px 6px;font-size:14px}
+.fam .v{text-align:right;font-variant-numeric:tabular-nums}
+.fam.head{font-size:13px;color:var(--muted);align-items:end}
+.fam.head span{grid-column:span 2}.fam.head span:first-child{grid-column:auto}
+@media (max-width:620px){.fam{grid-template-columns:minmax(0,1fr) 60px 34px 60px 34px;font-size:13px}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.cols p,.cols li{font-size:15px}
+.cols ul{padding-left:18px;margin:6px 0 0}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--text);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:300px;opacity:0;transition:opacity .08s}
+#tip b{display:block;margin-bottom:2px}
+#tip table{border-collapse:collapse}#tip td{padding:0 10px 0 0}#tip td:last-child{text-align:right;padding:0;font-variant-numeric:tabular-nums}
+footer{padding:30px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:20px}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="back" href="./">← Back to the Microsoft data explorer</a>
+  <p class="kicker">An independent comparison of two studies</p>
+  <h1>Two studies, one question: where is AI actually doing work?</h1>
+  <p class="lede">Microsoft's study set out to show which jobs overlap with what people really use AI for, measured from real conversations instead of predictions. Anthropic later built its own measure from a different AI system and a later period. Putting them side by side shows where two independent readings agree.</p>
+  <div class="tiles">
+    <div class="tile"><b id="t-n"></b><span>occupations scored by both studies</span></div>
+    <div class="tile"><b id="t-top"></b><span>of Microsoft's top quarter are also in Anthropic's top quarter</span></div>
+    <div class="tile"><b id="t-zero"></b><span>occupations where Anthropic observed no exposure at all</span></div>
+    <div class="tile"><b id="t-zmed"></b><span>median Microsoft score for those, against <span id="t-nzmed"></span> for the rest</span></div>
+  </div>
+  <p class="note"><strong>The two numbers are not the same kind of thing.</strong> They use different AI systems, different months and different formulas, so a 0.30 from one does not equal a 0.30 from the other. Compare where a job ranks in each, not the raw values.</p>
+</header>
+
+<section id="measures">
+  <h2>The two measures</h2>
+  <div class="card" style="overflow-x:auto">
+    <table class="cmp">
+      <thead><tr><th></th><th><span class="sw ms"></span>Microsoft: AI applicability score</th><th><span class="sw an"></span>Anthropic: observed exposure</th></tr></thead>
+      <tbody>
+        <tr><th>AI system</th><td>Bing Copilot, a consumer chatbot</td><td>Claude, including use through its API</td></tr>
+        <tr><th>Conversations from</th><td>January to September 2024, United States</td><td>August and November 2025</td></tr>
+        <tr><th>What counts</th><td>Work activities seen in conversations, weighted by how often the task was completed and how much of the activity the help covered</td><td>Tasks an AI model could in theory speed up that also show enough work-related use; fully automated use counts in full, assisting use counts half</td></tr>
+        <tr><th>Rolled up by</th><td>How important each activity is to the job</td><td>The share of time the job spends on each task</td></tr>
+        <tr><th>How the authors describe it</th><td>Where AI may be useful. They say it must not be read as the ability of AI to replace jobs.</td><td>“A new measure of AI displacement risk”. They report no systematic rise in unemployment for highly exposed workers so far.</td></tr>
+        <tr><th>Published</th><td>July 2025, revised to October 2026</td><td>March 2026, data revised December 2026</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="plot-sec">
+  <h2>Every occupation, on both measures</h2>
+  <p class="sub">Each dot is one occupation. Further right means a higher Microsoft score; further up means higher Anthropic exposure. The dashed lines mark the top quarter on each measure, so the top-right corner holds the jobs both studies rank highest.</p>
+  <div class="card">
+    <div class="controls">
+      <div class="finder">
+        <label class="sr" for="q">Find an occupation</label>
+        <input id="q" type="search" placeholder="Find a job on the chart…" autocomplete="off">
+        <div id="sug" class="suggest" hidden></div>
+      </div>
+      <label class="sr" for="grp">Highlight a job family</label>
+      <select id="grp"><option value="">Highlight a job family…</option></select>
+    </div>
+    <svg id="plot" viewBox="0 0 1000 600" role="img" aria-label="Scatter chart of Microsoft AI applicability score against Anthropic observed exposure for each occupation"></svg>
+    <div id="picked"></div>
+  </div>
+</section>
+
+<section id="lists">
+  <h2>Where they agree, and where they don't</h2>
+  <p class="sub">Ranked by where each job sits among all occupations on each measure. Select a job to find it on the chart.</p>
+  <div class="lists">
+    <div class="card"><h3>High on both</h3><p>Jobs both studies place near the top. Mostly work with information: writing, answering, analysing, coding.</p><div class="lihead"><span></span><span>Microsoft</span><span>Anthropic</span></div><div id="l-hh"></div></div>
+    <div class="card"><h3>Low on both</h3><p>Lowest Microsoft scores among jobs where Anthropic observed nothing. Mostly physical, hands-on work.</p><div class="lihead"><span></span><span>Microsoft</span><span>Anthropic</span></div><div id="l-ll"></div></div>
+    <div class="card"><h3>Microsoft high, Anthropic none</h3><p>High Microsoft scores where Anthropic observed no exposure.</p><div class="lihead"><span></span><span>Microsoft</span><span>Anthropic</span></div><div id="l-ms"></div></div>
+    <div class="card"><h3>Anthropic high, Microsoft low</h3><p>Jobs that rank far higher with Anthropic than with Microsoft.</p><div class="lihead"><span></span><span>Microsoft</span><span>Anthropic</span></div><div id="l-an"></div></div>
+  </div>
+  <p class="note">Why they might differ: a consumer chatbot is used heavily for looking things up and explaining, which lifts teaching and information-giving jobs in Microsoft's data. Anthropic's measure only counts work-related use, gives extra weight to automated use, and includes programmatic use, which lifts coding, data entry and document-processing jobs. A zero from Anthropic means too little qualifying use was seen for that job's tasks, not that AI cannot help with it. These are plausible reasons, not findings of either study.</p>
+</section>
+
+<section id="families">
+  <h2>By job family</h2>
+  <p class="sub">Average for the occupations in each family, sorted by Microsoft's average. Each column has its own scale, so compare the order within a column, not bar lengths across columns.</p>
+  <div class="card">
+    <div class="fam head"><span>Job family</span><span><span class="sw ms"></span>Microsoft score</span><span><span class="sw an"></span>Anthropic exposure</span></div>
+    <div id="fam"></div>
+    <p class="note">Plain averages: each occupation counts once, however many people work in it.</p>
+  </div>
+</section>
+
+<section id="takeaway">
+  <h2>What this shows</h2>
+  <div class="cols">
+    <div class="card"><h3>The main point holds up</h3><p>Microsoft's central finding was that AI is used most, and most successfully, for information work: creating, processing and communicating information. A different company, a different AI system and a later year put largely the same kinds of job at the top and the same kinds at the bottom.</p></div>
+    <div class="card"><h3>The edges are less certain</h3><p>The two disagree on many individual jobs, and roughly half of all occupations show nothing in Anthropic's data. A single job's position depends on which AI system was studied and what the study chose to count.</p></div>
+    <div class="card"><h3>Neither is a forecast</h3><p>Both measure where AI use overlaps with a job's tasks. Neither shows that jobs have been lost. Microsoft warns against reading its score that way, and Anthropic reports no systematic rise in unemployment among highly exposed workers so far.</p></div>
+  </div>
+</section>
+
+<section id="source">
+  <h2>Where the data came from</h2>
+  <div class="cols">
+    <div class="card"><h3><span class="sw ms"></span>Microsoft Research</h3>
+      <p>Tomlinson, Jaffe, Wang, Counts and Suri, “Working with AI: Measuring the Applicability of Generative AI to Occupations”, NeurIPS 2026. File <code>ai_applicability_scores.csv</code>, data version 1.1, from 200,000 Bing Copilot conversations.</p>
+      <ul><li><a href="https://arxiv.org/abs/2507.07935">Paper</a></li><li><a href="https://github.com/microsoft/working-with-ai">Data</a> (CC BY 4.0)</li></ul></div>
+    <div class="card"><h3><span class="sw an"></span>Anthropic</h3>
+      <p>Massenkoff and McCrory, “Labor market impacts of AI: A new measure and early evidence”, March 2026, part of the Anthropic Economic Index. File <code>labor_market_impacts/2026_12/job_exposure.csv</code>, the version revised on 15 December 2026.</p>
+      <ul><li><a href="https://www.anthropic.com/research/labor-market-impacts">Report</a></li><li><a href="https://huggingface.co/datasets/Anthropic/EconomicIndex">Data</a> (CC BY)</li></ul></div>
+    <div class="card"><h3>How they were combined</h3>
+      <p>The two files were matched on the standard US occupation code. <span id="s-n"></span> occupations appear in both; <span id="s-miss"></span> that Microsoft scored are missing from Anthropic's file and are left out here. No values were changed apart from rounding. The ranks, lists and averages on this page were worked out by this site, not by either study.</p>
+      <p>Both build on O*NET, the US Department of Labor's catalogue of job tasks (CC BY 4.0). This page is independent and is not made or endorsed by Microsoft or Anthropic.</p></div>
+  </div>
+</section>
+
+<footer>
+  Data: Microsoft Research, “Working with AI” (arXiv:2507.07935), data v1.1, CC BY 4.0. Anthropic Economic Index, labor market impacts, job exposure (December 2026 revision), CC BY. Includes information from the O*NET Database by the US Department of Labor, Employment and Training Administration, CC BY 4.0; modified by the studies' authors, and not approved or endorsed by USDOL/ETA. Independent visualization. Checked 18 December 2026.
+</footer>
+</div>
+<div id="tip"></div>
+
+<script>
+const DATA = /*DATA*/;
+const GROUPS = {11:"Management",13:"Business and Financial Operations",15:"Computer and Mathematical",17:"Architecture and Engineering",19:"Life, Physical, and Social Science",21:"Community and Social Service",23:"Legal",25:"Educational Instruction and Library",27:"Arts, Design, Entertainment, Sports, and Media",29:"Healthcare Practitioners and Technical",31:"Healthcare Support",33:"Protective Service",35:"Food Preparation and Serving",37:"Building and Grounds Cleaning and Maintenance",39:"Personal Care and Service",41:"Sales and Related",43:"Office and Administrative Support",45:"Farming, Fishing, and Forestry",47:"Construction and Extraction",49:"Installation, Maintenance, and Repair",51:"Production",53:"Transportation and Material Moving"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f2 = v => v.toFixed(2);
+const occ = DATA.rows.map(r => ({soc:r[0], title:r[1], ms:r[2], an:r[3], g:r[0].slice(0,2)}));
+const N = occ.length;
+/* share of occupations with a strictly lower value, 0..1 */
+function pctOf(key){ const s = occ.map(o => o[key]).sort((a, b) => a - b);
+  for (const o of occ){ let lo = 0, hi = N; while (lo < hi){ const m = (lo + hi) >> 1; if (s[m] < o[key]) lo = m + 1; else hi = m; } o['p' + key] = lo / (N - 1); } return s; }
+const sMs = pctOf('ms'), sAn = pctOf('an');
+const q75 = s => s[Math.floor(N * 0.75)];
+const msQ = q75(sMs), anQ = q75(sAn);
+const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+const topMs = occ.filter(o => o.ms >= msQ), topBoth = topMs.filter(o => o.an >= anQ);
+const zeros = occ.filter(o => o.an === 0), nonz = occ.filter(o => o.an > 0);
+$('t-n').textContent = N; $('s-n').textContent = N; $('s-miss').textContent = DATA.missing;
+$('t-top').textContent = Math.round(topBoth.length / topMs.length * 100) + '%';
+$('t-zero').textContent = zeros.length;
+$('t-zmed').textContent = f2(median(zeros.map(o => o.ms))); $('t-nzmed').textContent = f2(median(nonz.map(o => o.ms)));
+
+/* chart */
+const W = 1000, H = 600, L = 64, R = 20, T = 18, B = 54;
+const xMax = Math.ceil(Math.max(...occ.map(o => o.ms)) * 10) / 10, yMax = Math.ceil(Math.max(...occ.map(o => o.an)) * 10) / 10;
+const X = v => L + v / xMax * (W - L - R), Y = v => H - B - v / yMax * (H - T - B);
+const svg = $('plot'); let picked = null, famSel = '';
+function draw(){
+  let g = '';
+  for (let v = 0; v <= xMax + 1e-9; v += 0.1) g += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text x="${X(v)}" y="${H - B + 20}" text-anchor="middle">${v.toFixed(1)}</text>`;
+  for (let v = 0; v <= yMax + 1e-9; v += 0.1) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(1)}</text>`;
+  g += `<line class="q" x1="${X(msQ)}" x2="${X(msQ)}" y1="${T}" y2="${H - B}"/><line class="q" x1="${L}" x2="${W - R}" y1="${Y(anQ)}" y2="${Y(anQ)}"/>`;
+  g += `<text x="${W - R - 6}" y="${T + 14}" text-anchor="end">top quarter on both</text>`;
+  g += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">Microsoft AI applicability score →</text>`;
+  g += `<text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Anthropic observed exposure →</text>`;
+  const dim = [], lit = [];
+  for (const o of occ) (famSel && o.g !== famSel ? dim : lit).push(o);
+  for (const o of dim) g += `<circle cx="${X(o.ms).toFixed(1)}" cy="${Y(o.an).toFixed(1)}" r="4" fill="var(--dot-dim)" opacity=".5"/>`;
+  for (const o of lit) g += `<circle cx="${X(o.ms).toFixed(1)}" cy="${Y(o.an).toFixed(1)}" r="${famSel ? 5.5 : 4.5}" fill="var(--dot)" stroke="var(--surface)" stroke-width="1" opacity=".85"/>`;
+  if (picked) g += `<circle cx="${X(picked.ms).toFixed(1)}" cy="${Y(picked.an).toFixed(1)}" r="9" fill="var(--hl)" stroke="var(--surface)" stroke-width="2"/>`;
+  svg.innerHTML = g;
+}
+const tip = $('tip');
+function tipFor(o){ return `<b>${esc(o.title)}</b><table><tr><td>Microsoft score</td><td>${f2(o.ms)}</td></tr><tr><td>Anthropic exposure</td><td>${f2(o.an)}</td></tr></table>${esc(GROUPS[o.g])}`; }
+function nearest(e){ const r = svg.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * W, my = (e.clientY - r.top) / r.height * H;
+  let best = null, bd = 18 * 18; for (const o of occ){ if (famSel && o.g !== famSel) continue; const dx = X(o.ms) - mx, dy = Y(o.an) - my, d = dx * dx + dy * dy; if (d < bd){ bd = d; best = o; } } return best; }
+svg.addEventListener('mousemove', e => { const o = nearest(e); if (!o){ tip.style.opacity = 0; svg.style.cursor = ''; return; }
+  svg.style.cursor = 'pointer'; tip.innerHTML = tipFor(o); tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX + 14)) + 'px';
+  tip.style.top = (e.clientY + h + 24 > innerHeight ? e.clientY - h - 12 : e.clientY + 16) + 'px'; });
+svg.addEventListener('mouseleave', () => tip.style.opacity = 0);
+svg.addEventListener('click', e => { const o = nearest(e); if (o) pick(o); });
+
+const ord = p => { const n = Math.round(p * 100); return n >= 99 ? 'above nearly all' : n <= 0 ? 'at the bottom of' : `above ${n}% of`; };
+function pick(o, scroll){
+  picked = o; draw(); $('q').value = o.title;
+  $('picked').innerHTML = `<h3>${esc(o.title)} <small style="font-weight:400;color:var(--muted)">· ${esc(GROUPS[o.g])}</small></h3>
+    <div class="pm"><div class="lab"><span><span class="sw ms"></span>Microsoft score</span><b>${f2(o.ms)}</b></div><div class="track"><div class="fill ms" style="width:${(o.pms * 100).toFixed(1)}%"></div></div><small>${ord(o.pms)} the ${N} occupations</small></div>
+    <div class="pm"><div class="lab"><span><span class="sw an"></span>Anthropic exposure</span><b>${f2(o.an)}</b></div><div class="track"><div class="fill an" style="width:${(o.pan * 100).toFixed(1)}%"></div></div><small>${o.an === 0 ? 'no exposure observed, like ' + zeros.length + ' occupations' : ord(o.pan) + ' the ' + N + ' occupations'}</small></div>`;
+  if (scroll) $('plot-sec').scrollIntoView();
+}
+
+/* search */
+const q = $('q'), sug = $('sug'); let hits = [], hi = -1;
+function suggest(){ const s = q.value.trim().toLowerCase(); if (!s){ sug.hidden = true; return; }
+  const words = s.split(/\s+/);
+  hits = occ.filter(o => words.every(w => o.title.toLowerCase().includes(w))).sort((a, b) => (a.title.toLowerCase().startsWith(s) ? 0 : 1) - (b.title.toLowerCase().startsWith(s) ? 0 : 1) || a.title.length - b.title.length).slice(0, 8);
+  hi = -1;
+  sug.innerHTML = hits.length ? hits.map((o, i) => `<button data-i="${i}">${esc(o.title)}</button>`).join('') : `<button disabled>No occupation in both studies matches “${esc(q.value)}”.</button>`;
+  sug.hidden = false; }
+q.addEventListener('input', suggest);
+q.addEventListener('keydown', e => { if (sug.hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); sug.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === hi)); }
+  else if (e.key === 'Enter'){ e.preventDefault(); const o = hits[hi < 0 ? 0 : hi]; if (o){ pick(o); sug.hidden = true; } }
+  else if (e.key === 'Escape') sug.hidden = true; });
+sug.addEventListener('mousedown', e => { const b = e.target.closest('button[data-i]'); if (b){ e.preventDefault(); pick(hits[+b.dataset.i]); sug.hidden = true; } });
+document.addEventListener('click', e => { if (!e.target.closest('.finder')) sug.hidden = true; });
+const grp = $('grp');
+Object.keys(GROUPS).forEach(k => grp.insertAdjacentHTML('beforeend', `<option value="${k}">${esc(GROUPS[k])}</option>`));
+grp.addEventListener('change', () => { famSel = grp.value; draw(); });
+
+/* lists */
+function list(id, rows){ $(id).innerHTML = rows.slice(0, 12).map(o => `<button class="li" data-soc="${o.soc}"><span title="${esc(o.title)}">${esc(o.title)}</span><span class="v">${f2(o.ms)}</span><span class="v">${f2(o.an)}</span></button>`).join(''); }
+list('l-hh', occ.slice().sort((a, b) => Math.min(b.pms, b.pan) - Math.min(a.pms, a.pan)));
+list('l-ll', zeros.slice().sort((a, b) => a.ms - b.ms || a.title.localeCompare(b.title)));
+list('l-ms', zeros.slice().sort((a, b) => b.ms - a.ms));
+list('l-an', nonz.slice().sort((a, b) => (b.pan - b.pms) - (a.pan - a.pms)));
+document.querySelectorAll('.lists').forEach(el => el.addEventListener('click', e => { const b = e.target.closest('.li'); if (b) pick(occ.find(o => o.soc === b.dataset.soc), true); }));
+
+/* families */
+const fam = Object.keys(GROUPS).map(k => { const m = occ.filter(o => o.g === k); return {k, n: m.length, ms: m.reduce((s, o) => s + o.ms, 0) / m.length, an: m.reduce((s, o) => s + o.an, 0) / m.length}; }).sort((a, b) => b.ms - a.ms);
+const fMs = Math.max(...fam.map(f => f.ms)), fAn = Math.max(...fam.map(f => f.an));
+$('fam').innerHTML = fam.map(f => `<div class="fam" title="${f.n} occupations"><span>${esc(GROUPS[f.k])}</span><div class="track"><div class="fill ms" style="width:${(f.ms / fMs * 100).toFixed(1)}%"></div></div><span class="v">${f2(f.ms)}</span><div class="track"><div class="fill an" style="width:${(f.an / fAn * 100).toFixed(1)}%"></div></div><span class="v">${f2(f.an)}</span></div>`).join('');
+
+draw();
+pick(occ.find(o => o.title === 'Customer Service Representatives') || occ[0]);
+</script>
+</body>
+</html>
