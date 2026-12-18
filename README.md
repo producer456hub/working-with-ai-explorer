@@ -32,3 +32,7 @@ of AI to replace jobs".
 ## Not affiliated
 
 This is an independent project. It is not made, reviewed or endorsed by Microsoft or the study's authors.
+
+## Rebuilding
+
+`python build/build.py data build/template.html index.html` packs the CSV files in `data/` into the page.

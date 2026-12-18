@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Working with AI: explore the occupation data</title>
+<meta name="description" content="An independent, interactive look at the data behind the Microsoft Research study 'Working with AI: Measuring the Applicability of Generative AI to Occupations'.">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f5f2; --surface:#ffffff; --line:#e3e1dc; --text:#191919; --muted:#666666;
+  --bar:#257de0; --bar-soft:#cce3fd; --bar-strong:#0f4a96; --track:#efefef; --focus:#0f4a96;
+  --note-bg:#fff7e6; --note-line:#f2a600;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#121212; --surface:#191919; --line:#333333; --text:#efefef; --muted:#9c9c9c;
+    --bar:#338ced; --bar-soft:#1757ac; --bar-strong:#9dc8f7; --track:#2a2a2a; --focus:#9dc8f7;
+    --note-bg:#2a2412; --note-line:#d28e05;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--bar-strong)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header.top{padding:56px 0 28px}
+.kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:0 0 14px;letter-spacing:-.02em;max-width:18ch}
+.lede{font-size:19px;color:var(--muted);max-width:62ch;margin:0}
+nav.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+nav.jump a{font-size:14px;text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px}
+nav.jump a:hover{border-color:var(--bar)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:26px 0 0}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tile b{display:block;font-size:30px;line-height:1.1;letter-spacing:-.02em}
+.tile span{font-size:14px;color:var(--muted)}
+section{padding:34px 0}
+h2{font-size:26px;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:8px;padding:12px 16px;margin:18px 0 0;font-size:15px}
+input[type=search],select,button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+input[type=search]{width:100%}
+button{cursor:pointer}
+button:hover,select:hover{border-color:var(--bar)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.finder{position:relative;max-width:560px}
+.suggest{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.suggest button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;border:0;border-radius:0;padding:9px 12px}
+.suggest button:hover,.suggest button.on{background:var(--track)}
+.suggest small{color:var(--muted);white-space:nowrap}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:26px;margin-top:20px}
+@media (max-width:760px){.detail{grid-template-columns:1fr}}
+.big{font-size:60px;line-height:1;letter-spacing:-.03em;font-weight:700}
+.detail h3{margin:0 0 4px;font-size:21px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 14px}
+.rankline{margin:8px 0 0;font-size:15px}
+.strip{margin-top:16px}
+.strip svg{width:100%;height:64px;display:block}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:460px){.sides{grid-template-columns:1fr}}
+.side h4{margin:0 0 2px;font-size:15px}
+.side p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.m{margin-bottom:10px}
+.m .lab{display:flex;justify-content:space-between;font-size:13px}
+.m .lab span:last-child{font-variant-numeric:tabular-nums}
+.track{height:10px;background:var(--track);border-radius:0 4px 4px 0;overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+.controls input[type=search]{flex:1 1 220px;width:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--surface)}
+.seg button[aria-pressed=true]{background:var(--bar);color:#fff}
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) 52px;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;border:0;background:none;text-align:left;width:100%}
+.row:hover,.row:focus-visible{background:var(--track)}
+.row .n{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.row .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .t small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.row.g{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 52px}
+.row.a{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 60px}
+.row.a .t{white-space:normal}
+.count{color:var(--muted);font-size:14px;margin:0 0 8px}
+.more{margin-top:12px}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--text);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:300px;opacity:0;transition:opacity .08s}
+#tip b{display:block;margin-bottom:2px}
+#tip table{border-collapse:collapse}#tip td{padding:0 10px 0 0}#tip td:last-child{text-align:right;padding:0;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.cols h3{margin:0 0 6px;font-size:17px}
+.cols p,.cols li{font-size:15px}
+.cols ul{padding-left:18px;margin:6px 0 0}
+footer{padding:30px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);margin-top:20px}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="kicker">An independent look at a Microsoft Research study</p>
+  <h1>Which jobs overlap most with what people use AI for?</h1>
+  <p class="lede">Researchers at Microsoft studied 200,000 real conversations with Bing Copilot, worked out which work activities each one involved, and scored every US occupation on how much of its work those activities cover. This page lets you explore their published results.</p>
+  <nav class="jump" aria-label="Sections">
+    <a href="#lookup">Look up a job</a>
+    <a href="#all">All occupations</a>
+    <a href="#groups">Job families</a>
+    <a href="#activities">What AI is used for</a>
+    <a href="#source">Where the data came from</a>
+    <a href="#newer">How current is this?</a>
+  </nav>
+  <div class="tiles">
+    <div class="tile"><b>200,000</b><span>anonymized Copilot conversations studied</span></div>
+    <div class="tile"><b id="t-occ">785</b><span>US occupations scored</span></div>
+    <div class="tile"><b id="t-act">332</b><span>work activities measured</span></div>
+    <div class="tile"><b>Jan–Sep 2024</b><span>when the conversations took place</span></div>
+  </div>
+  <p class="note"><strong>Read this first.</strong> The score is not a prediction that a job will be replaced. The authors say so directly: it shows what a consumer AI chatbot was used for, how well those uses went, and which occupations may therefore find AI more useful. A job is more than its list of tasks.</p>
+</header>
+
+<section id="lookup">
+  <h2>Look up a job</h2>
+  <p class="sub">Type a job title. The score runs from 0 to 1; the highest any occupation reaches is <span id="maxscore"></span>.</p>
+  <div class="card">
+    <div class="finder">
+      <label class="sr" for="q">Search occupations</label>
+      <input id="q" type="search" placeholder="Try nurse, teacher, electrician, writer…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug">
+      <div id="sug" class="suggest" role="listbox" hidden></div>
+    </div>
+    <div class="detail" id="detail"></div>
+  </div>
+</section>
+
+<section id="all">
+  <h2>All occupations</h2>
+  <p class="sub">Every occupation in the study, ranked. Select one to see its breakdown above.</p>
+  <div class="card">
+    <div class="controls">
+      <label class="sr" for="f">Filter the list</label>
+      <input id="f" type="search" placeholder="Filter by name…">
+      <label class="sr" for="grp">Job family</label>
+      <select id="grp"><option value="">All job families</option></select>
+      <div class="seg" role="group" aria-label="Order">
+        <button id="ord-hi" aria-pressed="true">Highest first</button>
+        <button id="ord-lo" aria-pressed="false">Lowest first</button>
+      </div>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="rows" id="list"></div>
+    <button class="more" id="more">Show 30 more</button>
+  </div>
+</section>
+
+<section id="groups">
+  <h2>Job families</h2>
+  <p class="sub">The average score of the occupations in each of the 22 standard job families. Select a family to list its occupations.</p>
+  <div class="card">
+    <div class="rows" id="glist"></div>
+    <p class="note">These are plain averages: every occupation counts once, however many people work in it. The paper weights by employment, so its family figures differ from these.</p>
+  </div>
+</section>
+
+<section id="activities">
+  <h2>What AI is used for</h2>
+  <p class="sub">Each conversation was sorted into work activities twice: once for what the person was trying to get done, and once for what the AI itself did. Someone asking how to do a task is trying to get that task done, while the AI is explaining or advising, so the two lists differ.</p>
+  <div class="card">
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Side">
+        <button id="side-u" aria-pressed="true">What people wanted help with</button>
+        <button id="side-a" aria-pressed="false">What the AI did</button>
+      </div>
+      <label class="sr" for="metric">Measure</label>
+      <select id="metric">
+        <option value="share">Most common (share of conversations)</option>
+        <option value="comp">Most often completed</option>
+        <option value="scope">Most often covering a sizeable part of the activity</option>
+        <option value="fb">Most thumbs-up</option>
+      </select>
+    </div>
+    <p class="count" id="acount"></p>
+    <div class="rows" id="alist"></div>
+    <button class="more" id="amore">Show 15 more</button>
+  </div>
+</section>
+
+<section id="source">
+  <h2>Where the data came from</h2>
+  <p class="sub">Everything on this page is taken from the results the authors published. Nothing here was estimated or added by this site.</p>
+  <div class="cols">
+    <div class="card">
+      <h3>The study</h3>
+      <p>“Working with AI: Measuring the Applicability of Generative AI to Occupations” by Kiran Tomlinson, Sonia Jaffe, Will Wang, Scott Counts and Siddharth Suri of Microsoft Research. First posted in July 2025, last revised in October 2026, and accepted at NeurIPS 2026.</p>
+      <ul>
+        <li><a href="https://www.microsoft.com/en-us/research/publication/working-with-ai-measuring-the-occupational-implications-of-generative-ai/">Microsoft Research page</a></li>
+        <li><a href="https://arxiv.org/abs/2507.07935">The paper on arXiv</a></li>
+        <li><a href="https://github.com/microsoft/working-with-ai">The authors' data files on GitHub</a></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>The conversations</h3>
+      <p>200,000 conversations between people and Microsoft Bing Copilot in the United States, from 1 January to 30 September 2024. Personal details such as card numbers and zip codes were removed automatically before analysis. Most were in English. The conversations themselves are not public; only totals per activity and per occupation are.</p>
+    </div>
+    <div class="card">
+      <h3>How a score is made</h3>
+      <p>An AI model sorted each conversation into work activities from O*NET, the US Department of Labor's catalogue of what each occupation does. For each activity the authors measured how often the task was completed and how often the AI's help covered a moderate or larger part of the activity. An occupation's score adds these up across its activities, weighted by how important each activity is to the job, and averages the “person's goal” side and the “AI's action” side. Activities that appeared in fewer than 0.05% of conversations count as zero.</p>
+    </div>
+    <div class="card">
+      <h3>The files used here</h3>
+      <p>Version 1.1 of the authors' data (December 2025), the version their final paper refers to:</p>
+      <ul>
+        <li><code>ai_applicability_scores.csv</code>: the score per occupation</li>
+        <li><code>soc_metrics.csv</code>: the parts of each score</li>
+        <li><code>iwa_metrics.csv</code>: figures per work activity</li>
+      </ul>
+      <p>Numbers were rounded to four decimal places for this page. Job families are the standard US occupation groups, taken from the first two digits of each occupation code.</p>
+    </div>
+    <div class="card">
+      <h3>Limits the authors point out</h3>
+      <ul>
+        <li>It covers one consumer chatbot in one country. It misses AI built into work software, such as coding tools.</li>
+        <li>The sorting was done by an AI model and is imperfect.</li>
+        <li>Military occupations and 74 others had no task data and are left out. The 785 that remain cover 149.8 million of 151.9 million US workers.</li>
+        <li>Completion, scope and thumbs-up are stand-ins for success, not measures of doing a whole job.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Licence and credit</h3>
+      <p>The data is shared by its authors under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a>. It builds on O*NET 29.0 (US Department of Labor, also CC BY 4.0) and occupation codes from the US Bureau of Labor Statistics (public domain).</p>
+      <p>This page is an independent project. It is not made, reviewed or endorsed by Microsoft or the authors.</p>
+    </div>
+  </div>
+</section>
+
+<section id="newer">
+  <h2>How current is this?</h2>
+  <p class="sub">Checked on 18 December 2026.</p>
+  <div class="cols">
+    <div class="card">
+      <h3>The paper has been updated; the conversations have not</h3>
+      <p>The paper has been revised seven times since July 2025, most recently on 23 October 2026, and the data files were updated in December 2025 to treat physical tasks separately. This page uses that latest version. The conversations behind it are still from January to September 2024, so the picture is of AI use about two years ago. The authors report that scores were already rising over those nine months as people used AI for more kinds of task.</p>
+    </div>
+    <div class="card">
+      <h3>Newer studies of real AI use</h3>
+      <ul>
+        <li><a href="https://www.anthropic.com/economic-index">Anthropic Economic Index</a>: a running series on how Claude is used across occupations, with a <a href="https://www.anthropic.com/research/economic-index-december-2026-report">December 2026 report</a> covering use through October 2026.</li>
+        <li><a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2026/12/New-Future-Of-Work2026.pdf">Microsoft New Future of Work Report 2026</a>: Microsoft's yearly review of research on AI and work.</li>
+      </ul>
+      <p>These use different AI systems and different methods, so their numbers cannot be compared directly with the scores here.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Data: Tomlinson, Jaffe, Wang, Counts and Suri, “Working with AI: Measuring the Applicability of Generative AI to Occupations”, NeurIPS 2026, <a href="https://arxiv.org/abs/2507.07935">arXiv:2507.07935</a>, data v1.1, CC BY 4.0. Includes information from O*NET 29.0 by the US Department of Labor, Employment and Training Administration, CC BY 4.0. Independent visualization; not affiliated with Microsoft.
+</footer>
+</div>
+<div id="tip" role="status"></div>
+
+<script>
+const DATA = /*DATA*/;
+const GROUPS = {11:"Management",13:"Business and Financial Operations",15:"Computer and Mathematical",17:"Architecture and Engineering",19:"Life, Physical, and Social Science",21:"Community and Social Service",23:"Legal",25:"Educational Instruction and Library",27:"Arts, Design, Entertainment, Sports, and Media",29:"Healthcare Practitioners and Technical",31:"Healthcare Support",33:"Protective Service",35:"Food Preparation and Serving",37:"Building and Grounds Cleaning and Maintenance",39:"Personal Care and Service",41:"Sales and Related",43:"Office and Administrative Support",45:"Farming, Fishing, and Forestry",47:"Construction and Extraction",49:"Installation, Maintenance, and Repair",51:"Production",53:"Transportation and Material Moving"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f2 = v => v == null ? '–' : v.toFixed(2);
+const pct = (v, d = 0) => v == null ? '–' : (v * 100).toFixed(d) + '%';
+
+const occ = DATA.occ.map(r => ({soc:r[0], title:r[1], score:r[2], covU:r[3], covA:r[4], compU:r[5], compA:r[6], scopeU:r[7], scopeA:r[8], sU:r[9], sA:r[10], g:r[0].slice(0,2)}));
+occ.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+occ.forEach((o, i) => o.rank = i + 1);
+const N = occ.length, MAX = occ[0].score;
+const act = DATA.act.map(r => ({title:r[0], u:{share:r[1], comp:r[3], scope:r[5], fb:r[7]}, a:{share:r[2], comp:r[4], scope:r[6], fb:r[8]}}));
+$('t-occ').textContent = N; $('t-act').textContent = act.length; $('maxscore').textContent = f2(MAX);
+
+/* tooltip */
+const tip = $('tip');
+function showTip(html, x, y){ tip.innerHTML = html; tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 14)) + 'px';
+  tip.style.top = (y + h + 24 > innerHeight ? y - h - 12 : y + 16) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+function bindTips(root){
+  root.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mousemove', e => showTip(el.dataset.tip, e.clientX, e.clientY));
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); showTip(el.dataset.tip, r.left + 40, r.bottom - 8); });
+    el.addEventListener('blur', hideTip);
+  });
+}
+const tipTable = (title, rows) => `<b>${esc(title)}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`;
+const bar = (v, max) => `<div class="track"><div class="fill" style="width:${Math.max(0, Math.min(100, v / max * 100)).toFixed(1)}%"></div></div>`;
+
+/* lookup */
+let current = null;
+function meter(label, v, text){ return `<div class="m"><div class="lab"><span>${label}</span><span>${text}</span></div>${bar(v || 0, 1)}</div>`; }
+function side(title, blurb, cov, comp, scope, s){
+  return `<div class="side"><h4>${title}</h4><p>${blurb}</p>
+    ${meter('Share of the job’s activities seen in AI use', cov, pct(cov))}
+    ${meter('Tasks completed', comp, pct(comp))}
+    ${meter('Sizeable part of the activity covered', scope, pct(scope))}
+    <div class="lab m" style="display:flex;justify-content:space-between;font-size:13px"><span>Score from this side</span><span><b>${f2(s)}</b></span></div></div>`;
+}
+function strip(o){
+  const W = 1000, H = 64, x = v => 4 + v / MAX * (W - 8);
+  let ticks = '';
+  for (const p of occ) ticks += `<line x1="${x(p.score).toFixed(1)}" x2="${x(p.score).toFixed(1)}" y1="22" y2="52" />`;
+  return `<div class="strip"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Where ${esc(o.title)} sits among all ${N} occupations">
+    <g stroke="var(--bar-soft)" stroke-width="1.5">${ticks}</g>
+    <line x1="${x(o.score).toFixed(1)}" x2="${x(o.score).toFixed(1)}" y1="6" y2="60" stroke="var(--bar-strong)" stroke-width="5" stroke-linecap="round"/>
+  </svg><div class="axis"><span>0 (lowest)</span><span>each line is one occupation</span><span>${f2(MAX)} (highest)</span></div></div>`;
+}
+function select(o, scroll){
+  current = o;
+  const higher = Math.round((N - o.rank) / (N - 1) * 100);
+  $('detail').innerHTML = `<div>
+      <h3>${esc(o.title)}</h3>
+      <p class="meta">${esc(GROUPS[o.g])} · code ${o.soc}</p>
+      <div class="big">${f2(o.score)}</div>
+      <p class="rankline">Ranked <b>${o.rank}</b> of ${N}. Scores higher than ${higher}% of occupations.</p>
+      ${strip(o)}
+    </div>
+    <div><div class="sides">
+      ${side('The person’s goal', 'What people asked AI to help them do.', o.covU, o.compU, o.scopeU, o.sU)}
+      ${side('The AI’s action', 'What the AI itself did in the conversation. Physical tasks are left out.', o.covA, o.compA, o.scopeA, o.sA)}
+    </div><p class="meta" style="margin-top:6px">The overall score is the average of the two sides.</p></div>`;
+  if (scroll) $('lookup').scrollIntoView();
+}
+const q = $('q'), sug = $('sug'); let hits = [], hi = -1;
+function suggest(){
+  const s = q.value.trim().toLowerCase();
+  if (!s){ sug.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
+  const words = s.split(/\s+/);
+  hits = occ.filter(o => words.every(w => o.title.toLowerCase().includes(w)))
+            .sort((a, b) => (a.title.toLowerCase().startsWith(s) ? 0 : 1) - (b.title.toLowerCase().startsWith(s) ? 0 : 1) || a.title.length - b.title.length).slice(0, 8);
+  hi = -1;
+  sug.innerHTML = hits.length ? hits.map((o, i) => `<button role="option" data-i="${i}"><span>${esc(o.title)}</span><small>${f2(o.score)}</small></button>`).join('')
+                              : `<button disabled>No occupation matches “${esc(q.value)}”. Try a broader word.</button>`;
+  sug.hidden = false; q.setAttribute('aria-expanded', 'true');
+}
+function pick(i){ if (!hits[i]) return; select(hits[i]); q.value = hits[i].title; sug.hidden = true; q.setAttribute('aria-expanded', 'false'); }
+q.addEventListener('input', suggest);
+q.addEventListener('focus', suggest);
+q.addEventListener('keydown', e => {
+  if (sug.hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length);
+    sug.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === hi)); }
+  else if (e.key === 'Enter'){ e.preventDefault(); pick(hi < 0 ? 0 : hi); }
+  else if (e.key === 'Escape'){ sug.hidden = true; }
+});
+sug.addEventListener('mousedown', e => { const b = e.target.closest('button[data-i]'); if (b){ e.preventDefault(); pick(+b.dataset.i); } });
+document.addEventListener('click', e => { if (!e.target.closest('.finder')) sug.hidden = true; });
+
+/* all occupations */
+let shown = 30, asc = false;
+const grp = $('grp');
+Object.keys(GROUPS).forEach(k => grp.insertAdjacentHTML('beforeend', `<option value="${k}">${esc(GROUPS[k])}</option>`));
+function renderList(){
+  const s = $('f').value.trim().toLowerCase(), g = grp.value;
+  let rows = occ.filter(o => (!g || o.g === g) && (!s || o.title.toLowerCase().includes(s)));
+  if (asc) rows = rows.slice().reverse();
+  $('count').textContent = rows.length ? `${rows.length} occupation${rows.length === 1 ? '' : 's'}` : 'No occupations match. Clear the filter or choose another job family.';
+  $('list').innerHTML = rows.slice(0, shown).map(o => `<button class="row" data-soc="${o.soc}" data-tip="${esc(tipTable(o.title, [['Score', f2(o.score)], ['Rank', o.rank + ' of ' + N], ['From people’s goals', f2(o.sU)], ['From AI’s actions', f2(o.sA)]]))}">
+      <span class="n">${o.rank}</span><span class="t">${esc(o.title)}<small>${esc(GROUPS[o.g])}</small></span>${bar(o.score, MAX)}<span class="v">${f2(o.score)}</span></button>`).join('');
+  $('more').hidden = rows.length <= shown;
+  bindTips($('list'));
+}
+$('f').addEventListener('input', () => { shown = 30; renderList(); });
+grp.addEventListener('change', () => { shown = 30; renderList(); });
+$('more').addEventListener('click', () => { shown += 30; renderList(); });
+function setOrder(a){ asc = a; $('ord-hi').setAttribute('aria-pressed', !a); $('ord-lo').setAttribute('aria-pressed', a); shown = 30; renderList(); }
+$('ord-hi').addEventListener('click', () => setOrder(false));
+$('ord-lo').addEventListener('click', () => setOrder(true));
+$('list').addEventListener('click', e => { const b = e.target.closest('.row'); if (b){ const o = occ.find(o => o.soc === b.dataset.soc); q.value = o.title; hideTip(); select(o, true); } });
+
+/* job families */
+const fam = Object.keys(GROUPS).map(k => { const m = occ.filter(o => o.g === k); return {k, name: GROUPS[k], n: m.length, avg: m.reduce((s, o) => s + o.score, 0) / m.length, top: m[0], low: m[m.length - 1]}; }).sort((a, b) => b.avg - a.avg);
+const famMax = fam[0].avg;
+$('glist').innerHTML = fam.map(g => `<button class="row g" data-k="${g.k}" data-tip="${esc(tipTable(g.name, [['Average score', f2(g.avg)], ['Occupations', g.n], ['Highest', esc(g.top.title) + ' ' + f2(g.top.score)], ['Lowest', esc(g.low.title) + ' ' + f2(g.low.score)]]))}">
+    <span class="t">${esc(g.name)}</span>${bar(g.avg, famMax)}<span class="v">${f2(g.avg)}</span></button>`).join('');
+bindTips($('glist'));
+$('glist').addEventListener('click', e => { const b = e.target.closest('.row'); if (b){ grp.value = b.dataset.k; $('f').value = ''; shown = 30; renderList(); hideTip(); $('all').scrollIntoView(); } });
+
+/* activities */
+let sideKey = 'u', ashown = 15;
+const MIN_SHARE = 0.0005;
+const mlabel = {share: 'Share of conversations', comp: 'Tasks completed', scope: 'Sizeable part of the activity covered', fb: 'Thumbs-up'};
+function renderActs(){
+  const m = $('metric').value;
+  let rows = act.filter(a => a[sideKey][m] != null && (m === 'share' || a[sideKey].share > MIN_SHARE));
+  rows.sort((a, b) => b[sideKey][m] - a[sideKey][m]);
+  const max = m === 'share' ? rows[0][sideKey][m] : 1;
+  $('acount').textContent = m === 'share' ? `${rows.length} activities, most common first.` : `${rows.length} activities that appear in at least 0.05% of conversations, the study's own cut-off. Rarer ones are left out because their rates rest on very few conversations.`;
+  $('alist').innerHTML = rows.slice(0, ashown).map(a => { const d = a[sideKey];
+    return `<div class="row a" tabindex="0" data-tip="${esc(tipTable(a.title, [['Share of conversations', pct(d.share, 2)], ['Tasks completed', pct(d.comp)], ['Sizeable part of the activity covered', pct(d.scope)], ['Thumbs-up', pct(d.fb)]]))}">
+      <span class="t">${esc(a.title)}</span>${bar(d[m], max)}<span class="v">${pct(d[m], m === 'share' ? 1 : 0)}</span></div>`; }).join('');
+  $('amore').hidden = rows.length <= ashown;
+  bindTips($('alist'));
+}
+function setSide(k){ sideKey = k; $('side-u').setAttribute('aria-pressed', k === 'u'); $('side-a').setAttribute('aria-pressed', k === 'a'); ashown = 15; renderActs(); }
+$('side-u').addEventListener('click', () => setSide('u'));
+$('side-a').addEventListener('click', () => setSide('a'));
+$('metric').addEventListener('change', () => { ashown = 15; renderActs(); });
+$('amore').addEventListener('click', () => { ashown += 15; renderActs(); });
+
+select(occ.find(o => o.title === 'Customer Service Representatives') || occ[0]);
+renderList(); renderActs();
+</script>
+</body>
+</html>
